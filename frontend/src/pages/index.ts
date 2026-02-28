@@ -1,0 +1,7 @@
+export { Home } from './Home'
+export { Login } from './Login'
+export { Register } from './Register'
+export { Upload } from './Upload'
+export { Dashboard } from './Dashboard'
+export { Results } from './Results'
+export { Profile } from './Profile'
