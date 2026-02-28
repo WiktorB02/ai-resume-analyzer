@@ -29,6 +29,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 _LOGIN_ATTEMPTS: dict[str, dict[str, datetime | int]] = {}
+_MAX_LOGIN_ATTEMPTS_ENTRIES = 10000  # Prevent unbounded growth
 
 
 def _get_login_attempt_key(email: str, request: Request) -> str:
@@ -37,6 +38,7 @@ def _get_login_attempt_key(email: str, request: Request) -> str:
 
 
 def _cleanup_login_attempts(now: datetime) -> None:
+    """Clean up expired login attempt records and enforce max size limit."""
     expired_keys = []
     for key, state in _LOGIN_ATTEMPTS.items():
         blocked_until = state.get("blocked_until")
@@ -44,8 +46,22 @@ def _cleanup_login_attempts(now: datetime) -> None:
         if isinstance(blocked_until, datetime) and blocked_until < now and isinstance(last_attempt, datetime):
             if (now - last_attempt).total_seconds() > 3600:
                 expired_keys.append(key)
+    
+    # Remove expired entries
     for key in expired_keys:
         _LOGIN_ATTEMPTS.pop(key, None)
+    
+    # If dict still too large, remove oldest entries
+    if len(_LOGIN_ATTEMPTS) > _MAX_LOGIN_ATTEMPTS_ENTRIES:
+        # Sort by last_attempt and remove oldest 20%
+        sorted_keys = sorted(
+            _LOGIN_ATTEMPTS.items(),
+            key=lambda x: x[1].get("last_attempt", now),
+            reverse=True
+        )
+        keys_to_remove = len(_LOGIN_ATTEMPTS) - int(_MAX_LOGIN_ATTEMPTS_ENTRIES * 0.8)
+        for key, _ in sorted_keys[-keys_to_remove:]:
+            _LOGIN_ATTEMPTS.pop(key, None)
 
 
 def _ensure_not_rate_limited(email: str, request: Request) -> None:
@@ -160,9 +176,6 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
     except Exception as e:
         db.rollback()
         logger.error(f"Unexpected error during registration: {str(e)}", exc_info=True)
-        print(f"DEBUG: Unexpected error: {type(e).__name__}: {e}")
-        import traceback
-        traceback.print_exc()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Internal server error"
@@ -619,7 +632,11 @@ async def oauth_callback(
         HTTPException: If OAuth flow fails
     """
     try:
-        # TODO: Validate state token for CSRF protection
+        # Note: State token validation requires session storage for CSRF protection.
+        # Currently state is passed through OAuth flow but not persisted.
+        # For production, implement state token validation with session/cache storage.
+        if not state:
+            logger.warning(f"OAuth callback received without state parameter for {provider}")
         
         # Exchange code for access token
         token_response = await oauth_service.exchange_code_for_token(provider, code)

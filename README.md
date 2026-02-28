@@ -2,52 +2,44 @@
 
 Version: **v0.1.0**
 
-✨ **Professional full-stack AI Resume Analyzer** with innovative features including drag-and-drop file upload, dark mode, score visualizations, export capabilities, and premium billing integration.
+AI-powered tool to get instant feedback on your resume. Upload a PDF, DOCX, or paste text - get scores, suggestions, and ATS keywords.
 
 ## 🚀 Key Features
 
-### Authentication & Security
-- **Email/Password Authentication**: Traditional login with bcrypt password hashing
-- **OAuth Integration**: Support for 6 OAuth providers (Google, Facebook, Apple, LinkedIn, GitHub, Discord)
-- **JWT Tokens**: Secure authentication with configurable expiry and remember-me sessions
-- **Login Brute-Force Protection**: Temporary lockout after repeated failed login attempts
-- **Upload Rate Limiting**: Daily upload limits with premium bypass (10 uploads/day for free users)
-- **File Encryption**: CV files encrypted at rest with per-user encryption keys
-- **Account Management**: Delete account with cascading data cleanup
+### Auth & Security
+- Email/password login + 6 OAuth providers (Google, GitHub, Discord, LinkedIn, Facebook, Apple)
+- JWT tokens with remember-me (7 days)
+- Brute force protection (rate limiting)
+- 10 uploads/day free, unlimited for premium
+- Delete account (removes everything)
 
-### Analysis & Upload
-- **File Upload Support**: PDF, DOCX, and TXT formats
-- **Drag-and-Drop Interface**: Modern, intuitive file upload experience
-- **Text Paste Option**: Direct resume text input with character counter
-- **AI-Powered Analysis**: GPT-4 integration for comprehensive resume evaluation
-- **Job Description Matching**: Optional JD input for relevance scoring and keyword gap analysis
-- **Structured CV Parsing**: Extracted sections for personal info, education, experience, and skills
-- **Multi-Factor Scoring**: Relevance, completeness, readability, and overall weighted score
-- **Keyword Insights**: Matched, missing, and suggested keywords for ATS optimization
-- **Real-time Validation**: Instant feedback on file size and format
+### Analysis
+- Upload PDF/DOCX/TXT or paste resume text
+- Drag & drop file upload
+- GPT-4 powered scoring
+- Paste job description to see what's missing
+- Get matched keywords, missing keywords, suggestions
+- Instant feedback on format/size
 
-### Dashboard & Visualization
-- **Score Trend Chart**: Bar chart showing score progression across analyses
-- **Score Distribution Chart**: Donut chart with percentage breakdown (Excellent/Good/Needs Work)
-- **Progress Over Time**: Line chart with trend analysis and improvement metrics
-- **Statistics Cards**: Total analyses, average score, monthly activity, total characters
-- **Advanced Filtering**: Sort by date/score, filter by score range
-- **Pagination**: Efficient browsing of analysis history
-- **Interactive Charts**: Hover effects, tooltips, and color-coded data visualization
-- **Search & Filter**: Find specific analyses quickly
+### Dashboard
+- Score trends (bar chart)
+- Distribution breakdown (donut chart)
+- Progress over time (line chart)
+- Stats cards (total, average, this month)
+- Filter & sort analyses
+- View full history
 
-### User Experience
-- **Dark Mode**: Full dark/light theme support with toggle
-- **Responsive Design**: Optimized for mobile, tablet, and desktop
-- **Loading States**: Skeleton loaders and progress indicators
-- **Error Handling**: User-friendly error messages
-- **Notifications**: Toast notifications for actions and feedback
+### UX
+- Dark/light mode
+- Works on mobile, tablet, desktop
+- Loading skeletons
+- Toast notifications
 
-### Premium Features
-- **Export Analysis**: Download results as JSON or CSV
-- **Share Links**: Generate secure, expiring share links
-- **Full History**: Access complete analysis history
-- **Priority Support**: Enhanced features for premium users
+### Premium
+- Export as JSON/CSV
+- Share analysis via link (expires in 72h)
+- Unlimited uploads
+- Priority support
 
 ## Repository Structure
 
@@ -55,26 +47,30 @@ Version: **v0.1.0**
 ai-resume-analyzer/
 ├─ backend/
 │  ├─ app/
-│  │  ├─ core/          # Config, security, authentication
-│  │  ├─ models/        # Database models
-│  │  ├─ schemas/       # Pydantic schemas
-│  │  ├─ routers/       # API endpoints
-│  │  ├─ services/      # Business logic (AI service)
-│  │  └─ utils/         # File processing utilities
-│  ├─ main.py           # Application entry point
+│  │  ├─ main.py        # Application entry point
+│  │  ├─ core/          # Config, security, OAuth
+│  │  ├─ db/            # Database session & models base
+│  │  ├─ models/        # SQLAlchemy models (User, Analysis, etc)
+│  │  ├─ schemas/       # Pydantic request/response schemas
+│  │  ├─ routers/       # API routes (auth, resume, billing)
+│  │  ├─ services/      # Business logic (AI, OAuth)
+│  │  └─ utils/         # Helpers (file processing, etc)
 │  ├─ requirements.txt  # Python dependencies
 │  └─ .env.example      # Environment template
 ├─ frontend/
 │  ├─ src/
-│  │  ├─ components/    # Reusable UI components
-│  │  ├─ pages/         # Page components
-│  │  ├─ hooks/         # Custom React hooks
+│  │  ├─ App.tsx        # Main app component
+│  │  ├─ main.tsx       # Entry point
+│  │  ├─ components/    # Reusable UI (Button, Card, Alert, etc)
+│  │  ├─ pages/         # Pages (Home, Login, Register, Dashboard)
+│  │  ├─ context/       # React context (AuthContext)
+│  │  ├─ hooks/         # Custom hooks (useAuth, useNotification)
 │  │  ├─ services/      # API client
-│  │  ├─ store/         # State management (Zustand)
-│  │  └─ utils/         # Helper functions
-│  ├─ App.tsx
-│  ├─ main.tsx
-│  └─ package.json
+│  │  ├─ store/         # Zustand stores (theme)
+│  │  ├─ types/         # TypeScript types
+│  │  └─ utils/         # Helpers (auth tokens, validation)
+│  ├─ package.json
+│  └─ vite.config.ts
 ├─ .gitignore
 └─ README.md
 ```
@@ -84,7 +80,7 @@ ai-resume-analyzer/
 ## 1) Clone Repository
 
 ```bash
-git clone <YOUR_REPO_URL>
+git clone https://github.com/WiktorB02/ai-resume-analyzer
 cd ai-resume-analyzer
 ```
 
@@ -142,10 +138,10 @@ cp .env.example .env
 
 ```env
 # Database
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ai_resume_analyzer
+DATABASE_URL=sqlite:///./test.db
 
 # Security
-SECRET_KEY=your-secret-key-min-32-characters-long
+SECRET_KEY=generate-with: python -c "import secrets; print(secrets.token_urlsafe(32))"
 ACCESS_TOKEN_EXPIRE_MINUTES=30
 
 # OpenAI
@@ -153,8 +149,8 @@ OPENAI_API_KEY=sk-your-openai-api-key
 OPENAI_MODEL=gpt-4
 
 # CORS
-BACKEND_CORS_ORIGINS=http://localhost:3000,http://localhost:5173
-FRONTEND_URL=http://localhost:3000
+BACKEND_CORS_ORIGINS=["http://localhost:3001", "http://127.0.0.1:3001"]
+FRONTEND_URL=http://localhost:3001
 
 # Stripe (Optional - for premium features)
 STRIPE_SECRET_KEY=sk_test_...
@@ -277,7 +273,7 @@ VITE_API_BASE_URL=http://127.0.0.1:8000
 npm run dev
 ```
 
-**Frontend URL:** `http://localhost:3000` or `http://localhost:5173`
+**Frontend URL:** `http://localhost:3001`
 
 ---
 
@@ -685,7 +681,7 @@ npm install
    - Tokens automatically cleared on logout
 
 5. **CORS Protection**
-   - Restricted to configured origins (default: localhost:3000, localhost:8080)
+   - Restricted to configured origins (default: localhost:3001)
    - Credentials allowed
 
 ### OAuth Provider Integration
@@ -770,9 +766,9 @@ OPENAI_MODEL=gpt-4
 OPENAI_TIMEOUT=60
 
 # CORS
-BACKEND_CORS_ORIGINS=["http://localhost:3000", "http://localhost:8080"]
+BACKEND_CORS_ORIGINS=["http://localhost:3001", "http://127.0.0.1:3001"]
 BACKEND_URL=http://localhost:8000
-FRONTEND_URL=http://localhost:3000
+FRONTEND_URL=http://localhost:3001
 
 # Stripe (Optional)
 STRIPE_SECRET_KEY=
@@ -866,7 +862,6 @@ Frontend will be available at: `http://localhost:3001` (or next available port)
 - **Documentation**: This README
 - **API Docs**: `http://localhost:8000/api/docs`
 - **Issues**: GitHub Issues
-- **Email**: [your-email@example.com]
 
 ---
 
